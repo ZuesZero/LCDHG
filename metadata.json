@@ -1,0 +1,7 @@
+{
+  "name": "AEGIS COMMAND - Los Compas de Hierro GDL",
+  "description": "Tactical operations command center with real-time telemetry, tactical activity logging, subsystem diagnostics, and active deployment monitoring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
