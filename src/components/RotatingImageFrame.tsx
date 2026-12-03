@@ -15,6 +15,10 @@ import {
 import { Language, ShowcaseSlide } from '../types';
 import { getT } from '../data/translations';
 import { useAuth } from '../context/AuthContext';
+import codBlackOpsImg from '../assets/images/cod_black_ops_tactical_1787884789508.jpg';
+import compasTrainingGymImg from '../assets/images/compas_training_gym_1787884700095.jpg';
+import compasGdlSkylineImg from '../assets/images/compas_gdl_skyline_1787884716110.jpg';
+import compasIronWeightsImg from '../assets/images/compas_iron_weights_1787884729992.jpg';
 
 // Default built-in slides
 const DEFAULT_SLIDES: ShowcaseSlide[] = [
@@ -25,7 +29,7 @@ const DEFAULT_SLIDES: ShowcaseSlide[] = [
     title: 'Call of Duty®: Black Ops 6',
     subtitle: "Don't miss out -- play it today",
     actionText: 'See details',
-    imageUrl: '/src/assets/images/cod_black_ops_tactical_1787884789508.jpg',
+    imageUrl: codBlackOpsImg,
     isCustom: false,
   },
   {
@@ -35,7 +39,7 @@ const DEFAULT_SLIDES: ShowcaseSlide[] = [
     title: 'Los Compas de Hierro: Sala de Poder',
     subtitle: 'Fuerza, disciplina implacable y hermandad de acero en Guadalajara',
     actionText: 'See details',
-    imageUrl: '/src/assets/images/compas_training_gym_1787884700095.jpg',
+    imageUrl: compasTrainingGymImg,
     isCustom: false,
   },
   {
@@ -45,7 +49,7 @@ const DEFAULT_SLIDES: ShowcaseSlide[] = [
     title: 'Sector Guadalajara Vanguardia',
     subtitle: 'Monitoreo territorial y despliegue estratégico 24/7',
     actionText: 'See details',
-    imageUrl: '/src/assets/images/compas_gdl_skyline_1787884716110.jpg',
+    imageUrl: compasGdlSkylineImg,
     isCustom: false,
   },
   {
@@ -55,7 +59,7 @@ const DEFAULT_SLIDES: ShowcaseSlide[] = [
     title: 'Carga Máxima de Hierro Fundido',
     subtitle: 'Calibre pesado y resistencia inquebrantable para el escuadrón',
     actionText: 'See details',
-    imageUrl: '/src/assets/images/compas_iron_weights_1787884729992.jpg',
+    imageUrl: compasIronWeightsImg,
     isCustom: false,
   },
 ];

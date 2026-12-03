@@ -7,6 +7,6 @@ coverage/
 *.tsbuildinfo
 .env*
 !.env.example
-.aistudio/
-assets/
-public/assets/aistudio/
+/.aistudio/
+/assets/
+/public/assets/aistudio/
