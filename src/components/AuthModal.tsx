@@ -22,7 +22,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { AUTHORIZED_USER_EMAIL } from '../utils/imageCustomization';
 import { Language } from '../types';
-import logoGdl from '../assets/images/compas_gdl_logo_1787532989343.jpg';
+import logoGdl from '../assets/images/compas_gdl_logo_ref.png';
 import { readAndOptimizeImageFile } from '../utils/imageOptimizer';
 import {
   exportLocalCustomizationsJson,

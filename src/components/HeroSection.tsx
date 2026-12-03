@@ -4,7 +4,7 @@ import { Language } from '../types';
 import { getT } from '../data/translations';
 import { RotatingImageFrame } from './RotatingImageFrame';
 import { useAuth } from '../context/AuthContext';
-import logoImg from '../assets/images/compas_gdl_logo_1787532989343.jpg';
+import logoImg from '../assets/images/compas_gdl_logo_ref.png';
 
 interface HeroSectionProps {
   language: Language;
@@ -42,7 +42,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ language }) => {
             <img 
               src={brandLogoUrl || logoImg} 
               alt="Los Compas De Hierro GDL"
-              className="w-full h-full object-contain rounded-full"
+              className="w-full h-full object-cover rounded-full"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = logoImg || defaultLogoImg;
               }}

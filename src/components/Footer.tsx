@@ -11,7 +11,7 @@ import {
   Youtube
 } from 'lucide-react';
 import { Language } from '../types';
-import logoImg from '../assets/images/compas_gdl_logo_1787532989343.jpg';
+import logoImg from '../assets/images/compas_gdl_logo_ref.png';
 import { useAuth } from '../context/AuthContext';
 
 interface FooterProps {
@@ -42,7 +42,7 @@ export const Footer: React.FC<FooterProps> = ({
                 <img 
                   src={brandLogoUrl || logoImg} 
                   alt="Los Compas de Hierro GDL Emblem" 
-                  className="w-full h-full object-contain rounded-full"
+                  className="w-full h-full object-cover rounded-full"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = logoImg || defaultLogoImg;
                   }}

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Language } from '../types';
-import logoGdl from '../assets/images/compas_gdl_logo_1787532989343.jpg';
+import logoGdl from '../assets/images/compas_gdl_logo_ref.png';
 import logoHierro from '../assets/images/compas_hierro_logo_1787460577926.jpg';
 import logoCompas from '../assets/images/los_compas_logo_1787460803535.jpg';
 import { readAndOptimizeImageFile } from '../utils/imageOptimizer';
@@ -193,7 +193,7 @@ export const LogoEditorModal: React.FC<LogoEditorModalProps> = ({ language }) =>
                 <img
                   src={brandLogoUrl}
                   alt="Logo Preview"
-                  className="w-full h-full object-contain rounded-full"
+                  className="w-full h-full object-cover rounded-full"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = defaultLogoImg;
                   }}
@@ -311,7 +311,7 @@ export const LogoEditorModal: React.FC<LogoEditorModalProps> = ({ language }) =>
                     }`}
                   >
                     <div className="w-10 h-10 rounded-full border border-[#e5b83b]/60 overflow-hidden flex-shrink-0 bg-black flex items-center justify-center p-0.5">
-                      <img src={preset.url} alt={preset.title} className="w-full h-full object-contain rounded-full" />
+                      <img src={preset.url} alt={preset.title} className="w-full h-full object-cover rounded-full" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
@@ -351,7 +351,7 @@ export const LogoEditorModal: React.FC<LogoEditorModalProps> = ({ language }) =>
                     1. {isEs ? 'Reemplazar el archivo de imagen directamente:' : 'Replace the image file directly:'}
                   </p>
                   <code className="block p-2 rounded bg-black/60 border border-[#242f37] text-[11px] font-mono text-amber-200">
-                    src/assets/images/compas_gdl_logo_1787532989343.jpg
+                    src/assets/images/compas_gdl_logo_ref.png
                   </code>
                   <p className="text-[11px] text-gray-400 mt-1">
                     {isEs

@@ -3,7 +3,7 @@ import { Bell, Settings, User, ShieldCheck, Camera } from 'lucide-react';
 import { Language, NavTab } from '../types';
 import { getT } from '../data/translations';
 import { useAuth } from '../context/AuthContext';
-import logoImg from '../assets/images/compas_gdl_logo_1787532989343.jpg';
+import logoImg from '../assets/images/compas_gdl_logo_ref.png';
 
 interface HeaderProps {
   currentTab?: NavTab;
@@ -58,7 +58,7 @@ export const Header: React.FC<HeaderProps> = ({
             <img 
               src={brandLogoUrl || logoImg} 
               alt="Los Compas de Hierro GDL Emblem" 
-              className="w-full h-full object-contain rounded-full"
+              className="w-full h-full object-cover rounded-full"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = logoImg || defaultLogoImg;
               }}

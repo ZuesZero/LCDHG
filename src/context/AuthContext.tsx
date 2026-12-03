@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User as FirebaseUser } from 'firebase/auth';
 import { AUTHORIZED_USER_EMAIL } from '../utils/imageCustomization';
-import defaultLogoImg from '../assets/images/compas_gdl_logo_1787532989343.jpg';
+import defaultLogoImg from '../assets/images/compas_gdl_logo_ref.png';
 import { auth, googleProvider } from '../lib/firebase';
 import {
   ADMIN_EMAIL,
