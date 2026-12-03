@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User as FirebaseUser } from 'firebase/auth';
 import { AUTHORIZED_USER_EMAIL } from '../utils/imageCustomization';
-import defaultLogoImg from '../assets/images/compas_gdl_logo_ref.png';
+import defaultLogoImg from '../assets/images/compas_gdl_emblem_clean.png';
 import { auth, googleProvider } from '../lib/firebase';
 import {
   ADMIN_EMAIL,
@@ -87,7 +87,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [brandLogoUrl, setBrandLogoUrlState] = useState<string>(() => {
     try {
       const stored = localStorage.getItem(LOCAL_STORAGE_BRAND_LOGO_KEY);
-      if (stored && stored.trim().length > 0) {
+      if (
+        stored &&
+        stored.trim().length > 0 &&
+        !stored.includes('compas_gdl_logo_ref') &&
+        !stored.includes('compas_gdl_logo_1787532989343')
+      ) {
         return stored.trim();
       }
     } catch {
@@ -127,7 +132,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const handleCloudSync = () => {
       try {
         const storedLogo = localStorage.getItem(LOCAL_STORAGE_BRAND_LOGO_KEY);
-        setBrandLogoUrlState(storedLogo && storedLogo.trim().length > 0 ? storedLogo.trim() : defaultLogoImg);
+        const isValidStoredLogo =
+          storedLogo &&
+          storedLogo.trim().length > 0 &&
+          !storedLogo.includes('compas_gdl_logo_ref') &&
+          !storedLogo.includes('compas_gdl_logo_1787532989343');
+        setBrandLogoUrlState(isValidStoredLogo ? storedLogo.trim() : defaultLogoImg);
         const storedAvatar = localStorage.getItem(LOCAL_STORAGE_USER_AVATAR_KEY);
         setUserAvatarUrlState(storedAvatar && storedAvatar.trim().length > 0 ? storedAvatar.trim() : undefined);
       } catch {

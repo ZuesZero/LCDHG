@@ -4,7 +4,7 @@ import { Language } from '../types';
 import { getT } from '../data/translations';
 import { RotatingImageFrame } from './RotatingImageFrame';
 import { useAuth } from '../context/AuthContext';
-import logoImg from '../assets/images/compas_gdl_logo_ref.png';
+import logoImg from '../assets/images/compas_gdl_emblem_clean.png';
 
 interface HeroSectionProps {
   language: Language;

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Language } from '../types';
-import logoGdl from '../assets/images/compas_gdl_logo_ref.png';
+import logoGdl from '../assets/images/compas_gdl_emblem_clean.png';
 import logoHierro from '../assets/images/compas_hierro_logo_1787460577926.jpg';
 import logoCompas from '../assets/images/los_compas_logo_1787460803535.jpg';
 import { readAndOptimizeImageFile } from '../utils/imageOptimizer';
@@ -351,7 +351,7 @@ export const LogoEditorModal: React.FC<LogoEditorModalProps> = ({ language }) =>
                     1. {isEs ? 'Reemplazar el archivo de imagen directamente:' : 'Replace the image file directly:'}
                   </p>
                   <code className="block p-2 rounded bg-black/60 border border-[#242f37] text-[11px] font-mono text-amber-200">
-                    src/assets/images/compas_gdl_logo_ref.png
+                    src/assets/images/compas_gdl_emblem_clean.png
                   </code>
                   <p className="text-[11px] text-gray-400 mt-1">
                     {isEs

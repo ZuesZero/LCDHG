@@ -11,7 +11,7 @@ import {
   Youtube
 } from 'lucide-react';
 import { Language } from '../types';
-import logoImg from '../assets/images/compas_gdl_logo_ref.png';
+import logoImg from '../assets/images/compas_gdl_emblem_clean.png';
 import { useAuth } from '../context/AuthContext';
 
 interface FooterProps {

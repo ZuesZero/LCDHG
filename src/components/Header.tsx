@@ -3,7 +3,7 @@ import { Bell, Settings, User, ShieldCheck, Camera } from 'lucide-react';
 import { Language, NavTab } from '../types';
 import { getT } from '../data/translations';
 import { useAuth } from '../context/AuthContext';
-import logoImg from '../assets/images/compas_gdl_logo_ref.png';
+import logoImg from '../assets/images/compas_gdl_emblem_clean.png';
 
 interface HeaderProps {
   currentTab?: NavTab;
