@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   Clock,
@@ -111,6 +111,28 @@ export const StaffPage: React.FC<StaffPageProps> = ({ language, onBack }) => {
     }
     return initial;
   });
+
+  useEffect(() => {
+    const handleSync = () => {
+      const freshTeam = loadStaffTeam();
+      setHeroContent(loadStaffHero());
+      setAreasHeading(loadStaffAreasHeading());
+      setStaffAreas(loadStaffAreas());
+      setTeamHeading(loadStaffTeamHeading());
+      setStaffMembers(freshTeam);
+      setHeroImgConfig(getStaffImageConfig(STAFF_HERO_IMG_KEY, DEFAULT_HERO_IMAGE_CONFIG));
+      const nextImgs: Record<string, ImageCustomization> = {};
+      for (const m of freshTeam) {
+        nextImgs[m.id] = getStaffImageConfig(
+          getStaffMemberCustomizationKey(m.id),
+          DEFAULT_STAFF_IMAGE_CONFIG
+        );
+      }
+      setMemberImgConfigs(nextImgs);
+    };
+    window.addEventListener('compas:cloud-sync', handleSync);
+    return () => window.removeEventListener('compas:cloud-sync', handleSync);
+  }, []);
 
   // Modals state (gated by isAuthorizedUser)
   const [editingImageTarget, setEditingImageTarget] = useState<{

@@ -1,4 +1,5 @@
 import { ImageCustomization, DEFAULT_IMAGE_CUSTOMIZATION } from '../types';
+import { writeCloudEntry } from './cloudSync';
 import {
   BosqueHeroContent,
   BosqueSectionHeading,
@@ -259,7 +260,9 @@ export function getStaffImageConfig(
   fallback: ImageCustomization
 ): ImageCustomization {
   try {
-    const raw = localStorage.getItem(`compas_img_cfg_${key}`);
+    const raw =
+      localStorage.getItem(`compas_img_custom_${key}`) ||
+      localStorage.getItem(`compas_img_cfg_${key}`);
     if (raw) {
       return { ...fallback, ...JSON.parse(raw) };
     }
@@ -289,6 +292,7 @@ export function loadStaffHero(): BosqueHeroContent {
 
 export function saveStaffHero(data: BosqueHeroContent): void {
   localStorage.setItem(KEYS.hero, JSON.stringify(data));
+  void writeCloudEntry('page_config', KEYS.hero, data);
 }
 
 export function loadStaffAreasHeading(): BosqueSectionHeading {
@@ -303,6 +307,7 @@ export function loadStaffAreasHeading(): BosqueSectionHeading {
 
 export function saveStaffAreasHeading(data: BosqueSectionHeading): void {
   localStorage.setItem(KEYS.areasHeading, JSON.stringify(data));
+  void writeCloudEntry('page_config', KEYS.areasHeading, data);
 }
 
 export function loadStaffAreas(): StaffAreaContent[] {
@@ -324,6 +329,7 @@ export function loadStaffAreas(): StaffAreaContent[] {
 
 export function saveStaffAreas(data: StaffAreaContent[]): void {
   localStorage.setItem(KEYS.areas, JSON.stringify(data));
+  void writeCloudEntry('page_config', KEYS.areas, data);
 }
 
 export function loadStaffTeamHeading(): BosqueSectionHeading {
@@ -338,6 +344,7 @@ export function loadStaffTeamHeading(): BosqueSectionHeading {
 
 export function saveStaffTeamHeading(data: BosqueSectionHeading): void {
   localStorage.setItem(KEYS.teamHeading, JSON.stringify(data));
+  void writeCloudEntry('page_config', KEYS.teamHeading, data);
 }
 
 export function loadStaffTeam(): CoachProfile[] {
@@ -355,4 +362,5 @@ export function loadStaffTeam(): CoachProfile[] {
 
 export function saveStaffTeam(data: CoachProfile[]): void {
   localStorage.setItem(KEYS.team, JSON.stringify(data));
+  void writeCloudEntry('page_config', KEYS.team, data);
 }

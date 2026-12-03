@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   MapPin,
@@ -91,7 +91,7 @@ export const BosqueColomosPage: React.FC<BosqueColomosPageProps> = ({
   const { isAuthorizedUser } = useAuth();
   const isEs = language === 'ES';
 
-  // Editable page content state (persisted in localStorage)
+  // Editable page content state (persisted in localStorage & synced via Firestore)
   const [heroContent, setHeroContent] = useState<BosqueHeroContent>(loadBosqueHero);
   const [activitiesHeading, setActivitiesHeading] = useState<BosqueSectionHeading>(
     loadActivitiesHeading
@@ -116,6 +116,28 @@ export const BosqueColomosPage: React.FC<BosqueColomosPageProps> = ({
     }
     return initial;
   });
+
+  useEffect(() => {
+    const handleSync = () => {
+      const freshCoaches = loadCoaches();
+      setHeroContent(loadBosqueHero());
+      setActivitiesHeading(loadActivitiesHeading());
+      setActivities(loadActivities());
+      setCoachesHeading(loadCoachesHeading());
+      setCoaches(freshCoaches);
+      setHeroImgConfig(getBosqueImageConfig(BOSQUE_HERO_IMG_KEY, DEFAULT_HERO_IMAGE_CONFIG));
+      const nextCoachImgs: Record<string, ImageCustomization> = {};
+      for (const c of freshCoaches) {
+        nextCoachImgs[c.id] = getBosqueImageConfig(
+          getCoachCustomizationKey(c.id),
+          DEFAULT_COACH_IMAGE_CONFIG
+        );
+      }
+      setCoachImgConfigs(nextCoachImgs);
+    };
+    window.addEventListener('compas:cloud-sync', handleSync);
+    return () => window.removeEventListener('compas:cloud-sync', handleSync);
+  }, []);
 
   // Modals state (gated by isAuthorizedUser)
   const [editingImageTarget, setEditingImageTarget] = useState<{

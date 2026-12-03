@@ -15,6 +15,8 @@ import {
 import { Language, ShowcaseSlide } from '../types';
 import { getT } from '../data/translations';
 import { useAuth } from '../context/AuthContext';
+import { readAndOptimizeImageFile } from '../utils/imageOptimizer';
+import { CLOUD_SYNC_EVENT, deleteCloudEntry, writeCloudEntry } from '../utils/cloudSync';
 import codBlackOpsImg from '../assets/images/cod_black_ops_tactical_1787884789508.jpg';
 import compasTrainingGymImg from '../assets/images/compas_training_gym_1787884700095.jpg';
 import compasGdlSkylineImg from '../assets/images/compas_gdl_skyline_1787884716110.jpg';
@@ -111,6 +113,27 @@ export const RotatingImageFrame: React.FC<RotatingImageFrameProps> = ({ language
   const quickInputRef = useRef<HTMLInputElement>(null);
   const ROTATION_INTERVAL_MS = 5000;
 
+  // Refresh slides whenever cloud sync hydrates localStorage
+  useEffect(() => {
+    const handleSync = () => {
+      try {
+        const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            setSlides([...DEFAULT_SLIDES, ...parsed]);
+            return;
+          }
+        }
+        setSlides(DEFAULT_SLIDES);
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener(CLOUD_SYNC_EVENT, handleSync);
+    return () => window.removeEventListener(CLOUD_SYNC_EVENT, handleSync);
+  }, []);
+
   // Auto change image every 5 seconds
   useEffect(() => {
     if ((isPaused && isAuthorizedUser) || isHovered || slides.length <= 1) {
@@ -163,21 +186,25 @@ export const RotatingImageFrame: React.FC<RotatingImageFrameProps> = ({ language
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const dataUrl = e.target?.result as string;
-      setUploadPreview(dataUrl);
-      setUploadFile(file);
-      setUploadError(null);
-      // Pre-fill fields
-      const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
-      setCustomTitle(baseName.charAt(0).toUpperCase() + baseName.slice(1));
-      setCustomCategory('Personalizado');
-      setCustomBadge('UPLOAD_NEW');
-      setCustomSubtitle('Imagen incorporada a la rotación táctica de 5 segundos');
-      setIsUploadModalOpen(true);
-    };
-    reader.readAsDataURL(file);
+    void readAndOptimizeImageFile(file, 1000, 240000)
+      .then((dataUrl) => {
+        setUploadPreview(dataUrl);
+        setUploadFile(file);
+        setUploadError(null);
+        const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+        setCustomTitle(baseName.charAt(0).toUpperCase() + baseName.slice(1));
+        setCustomCategory('Personalizado');
+        setCustomBadge('UPLOAD_NEW');
+        setCustomSubtitle('Imagen incorporada a la rotación táctica de 5 segundos');
+        setIsUploadModalOpen(true);
+      })
+      .catch(() => {
+        setUploadError(
+          language === 'ES'
+            ? 'No se pudo procesar la imagen seleccionada.'
+            : 'Failed to process the selected image.'
+        );
+      });
   };
 
   // Instant quick upload without modal
@@ -232,13 +259,14 @@ export const RotatingImageFrame: React.FC<RotatingImageFrameProps> = ({ language
     const updatedSlides = [...slides, newSlide];
     setSlides(updatedSlides);
 
-    // Save only custom slides to localStorage
+    // Save only custom slides to localStorage and sync new slide to Firestore
     const customOnly = updatedSlides.filter((s) => s.isCustom);
     try {
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(customOnly));
     } catch {
       // quota or private mode
     }
+    void writeCloudEntry('showcase_slide', `compas_showcase_slide_${newSlide.id}`, newSlide);
 
     // Immediately jump to the new slide
     setCurrentIndex(updatedSlides.length - 1);
@@ -267,6 +295,7 @@ export const RotatingImageFrame: React.FC<RotatingImageFrameProps> = ({ language
     } catch {
       // ignore
     }
+    void deleteCloudEntry(`compas_showcase_slide_${slideId}`);
   };
 
   const currentSlide = slides[currentIndex] || slides[0] || DEFAULT_SLIDES[0];

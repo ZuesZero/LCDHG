@@ -28,6 +28,7 @@ import {
   ImageAspectRatio,
   Language,
 } from '../types';
+import { readAndOptimizeImageFile } from '../utils/imageOptimizer';
 import {
   computeImageStyle,
   getContainerAspectClass,
@@ -115,11 +116,9 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
     }
 
     setUploadError(null);
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      if (result) {
-        // Measure uploaded image
+    void readAndOptimizeImageFile(file, 1000, 240000)
+      .then((result) => {
+        if (!result) return;
         const img = new Image();
         img.onload = () => {
           const isTall = img.naturalHeight > img.naturalWidth;
@@ -129,7 +128,6 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
             isPortrait: isTall,
           });
 
-          // Auto-configure optimal settings so entire image is visible immediately
           setConfig((prev) => ({
             ...prev,
             imageUrl: result,
@@ -144,9 +142,10 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
           }));
         };
         img.src = result;
-      }
-    };
-    reader.readAsDataURL(file);
+      })
+      .catch(() => {
+        setUploadError(isEs ? 'Error al procesar la imagen.' : 'Failed to process image.');
+      });
   };
 
   const handleDrop = (e: React.DragEvent) => {

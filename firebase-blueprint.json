@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "SiteEntry": {
+      "title": "SiteEntry",
+      "description": "Publicly readable website customization entry (uploaded images, brand logo, showcase slides, section copy, coaches, activities, and map targets) managed exclusively by verified site administrators.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "description": "Category of the customization entry.",
+          "enum": [
+            "brand_logo",
+            "image_custom",
+            "showcase_slide",
+            "section_text",
+            "page_config",
+            "map_target",
+            "activity_log",
+            "user_avatar"
+          ]
+        },
+        "storageKey": {
+          "type": "string",
+          "description": "Client storage key mapped to this cloud entry.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether this entry is visible on the public website."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Structured native map containing the customization values and compressed image URLs."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the verified administrator who last wrote this entry.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the entry was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "storageKey",
+        "isPublic",
+        "payload",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Registered administrator record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/SiteEntry" },
+      "description": "Public website media, logo, slides, texts, maps, and activity entries synchronized between AI Studio and Vercel."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Administrator role verification collection."
+    }
+  }
+}

@@ -18,6 +18,7 @@ import {
 } from '../utils/textCustomization';
 import { ImageEditorModal } from './ImageEditorModal';
 import { SectionTextEditorModal } from './SectionTextEditorModal';
+import { CLOUD_SYNC_EVENT } from '../utils/cloudSync';
 
 import residentialImg from '../assets/images/compas_hierro_post_de7oth4u2xl.jpg';
 import commercialImg from '../assets/images/commercial_irrigation_1787884092536.jpg';
@@ -40,9 +41,22 @@ export const IrrigationDisplayTable: React.FC<IrrigationDisplayTableProps> = ({
     getSavedSectionTexts(language)
   );
 
-  // Sync when language changes
+  // Sync when language changes or cloud sync updates arrive
   useEffect(() => {
     setSectionTexts(getSavedSectionTexts(language));
+  }, [language]);
+
+  useEffect(() => {
+    const handleSync = () => {
+      setSectionTexts(getSavedSectionTexts(language));
+      setCustomizations({
+        residential: getSavedCustomization('residential'),
+        commercial: getSavedCustomization('commercial'),
+        agricultural: getSavedCustomization('agricultural'),
+      });
+    };
+    window.addEventListener(CLOUD_SYNC_EVENT, handleSync);
+    return () => window.removeEventListener(CLOUD_SYNC_EVENT, handleSync);
   }, [language]);
 
   // Customization state for each card's image

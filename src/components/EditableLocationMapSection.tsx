@@ -28,6 +28,7 @@ import {
 import { Language } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { AUTHORIZED_USER_EMAIL } from '../utils/imageCustomization';
+import { CLOUD_SYNC_EVENT, deleteCloudEntry, writeCloudEntry } from '../utils/cloudSync';
 
 export type MapTypeOption = 'roadmap' | 'hybrid' | 'terrain';
 
@@ -102,8 +103,10 @@ function saveTargetToStorage(storageKey: string, target: SavedMapTarget | null):
   try {
     if (target) {
       localStorage.setItem(storageKey, JSON.stringify(target));
+      void writeCloudEntry('map_target', storageKey, target);
     } else {
       localStorage.removeItem(storageKey);
+      void deleteCloudEntry(storageKey);
     }
   } catch (err) {
     console.error('Failed to save map target:', err);
@@ -544,6 +547,14 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
   const [savedTarget, setSavedTarget] = useState<SavedMapTarget | null>(() =>
     loadSavedTarget(storageKey)
   );
+
+  useEffect(() => {
+    const handleSync = () => {
+      setSavedTarget(loadSavedTarget(storageKey));
+    };
+    window.addEventListener(CLOUD_SYNC_EVENT, handleSync);
+    return () => window.removeEventListener(CLOUD_SYNC_EVENT, handleSync);
+  }, [storageKey]);
   const [draftTarget, setDraftTarget] = useState<SavedMapTarget | null>(null);
   const [isEditingPosition, setIsEditingPosition] = useState(false);
 

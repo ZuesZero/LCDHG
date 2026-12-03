@@ -1,5 +1,6 @@
 import React from 'react';
 import { ImageCustomization, ShadowPreset, ImageAspectRatio, DEFAULT_IMAGE_CUSTOMIZATION } from '../types';
+import { deleteCloudEntry, writeCloudEntry } from './cloudSync';
 
 export const AUTHORIZED_USER_EMAIL = 'luis.delarosacosio@gmail.com';
 
@@ -108,17 +109,21 @@ export function getSavedCustomization(systemKey: string): ImageCustomization {
 }
 
 export function saveCustomization(systemKey: string, config: ImageCustomization): void {
+  const fullKey = `${STORAGE_PREFIX}${systemKey}`;
   try {
-    localStorage.setItem(`${STORAGE_PREFIX}${systemKey}`, JSON.stringify(config));
+    localStorage.setItem(fullKey, JSON.stringify(config));
   } catch (err) {
     console.error('Failed to save image customization:', err);
   }
+  void writeCloudEntry('image_custom', fullKey, config);
 }
 
 export function clearCustomization(systemKey: string): void {
+  const fullKey = `${STORAGE_PREFIX}${systemKey}`;
   try {
-    localStorage.removeItem(`${STORAGE_PREFIX}${systemKey}`);
+    localStorage.removeItem(fullKey);
   } catch (err) {
     console.error('Failed to clear image customization:', err);
   }
+  void deleteCloudEntry(fullKey);
 }

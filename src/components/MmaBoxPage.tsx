@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   MapPin,
@@ -115,6 +115,28 @@ export const MmaBoxPage: React.FC<MmaBoxPageProps> = ({
     }
     return initial;
   });
+
+  useEffect(() => {
+    const handleSync = () => {
+      const freshCoaches = loadMmaCoaches();
+      setHeroContent(loadMmaHero());
+      setActivitiesHeading(loadMmaActivitiesHeading());
+      setActivities(loadMmaActivities());
+      setCoachesHeading(loadMmaCoachesHeading());
+      setCoaches(freshCoaches);
+      setHeroImgConfig(getMmaImageConfig(MMA_HERO_IMG_KEY, DEFAULT_HERO_IMAGE_CONFIG));
+      const nextCoachImgs: Record<string, ImageCustomization> = {};
+      for (const c of freshCoaches) {
+        nextCoachImgs[c.id] = getMmaImageConfig(
+          getMmaCoachCustomizationKey(c.id),
+          DEFAULT_COACH_IMAGE_CONFIG
+        );
+      }
+      setCoachImgConfigs(nextCoachImgs);
+    };
+    window.addEventListener('compas:cloud-sync', handleSync);
+    return () => window.removeEventListener('compas:cloud-sync', handleSync);
+  }, []);
 
   // Modals state (gated by isAuthorizedUser)
   const [editingImageTarget, setEditingImageTarget] = useState<{

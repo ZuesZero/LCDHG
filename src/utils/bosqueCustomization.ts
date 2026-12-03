@@ -1,4 +1,5 @@
 import { ImageCustomization, DEFAULT_IMAGE_CUSTOMIZATION } from '../types';
+import { writeCloudEntry } from './cloudSync';
 import heroImg from '../assets/images/bosque_colomos_hero_1795755713320.jpg';
 import coachLuisImg from '../assets/images/coach_luis_delarosa_1795755713859.jpg';
 import coachCarlosImg from '../assets/images/coach_carlos_mendoza_1795755713079.jpg';
@@ -321,6 +322,7 @@ export function saveBosqueHero(hero: BosqueHeroContent): void {
   } catch (err) {
     console.error('Failed to save Bosque hero content:', err);
   }
+  void writeCloudEntry('page_config', KEYS.hero, hero);
 }
 
 export function loadActivitiesHeading(): BosqueSectionHeading {
@@ -339,6 +341,7 @@ export function saveActivitiesHeading(heading: BosqueSectionHeading): void {
   } catch (err) {
     console.error('Failed to save activities heading:', err);
   }
+  void writeCloudEntry('page_config', KEYS.activitiesHeading, heading);
 }
 
 export function loadCoachesHeading(): BosqueSectionHeading {
@@ -357,6 +360,7 @@ export function saveCoachesHeading(heading: BosqueSectionHeading): void {
   } catch (err) {
     console.error('Failed to save coaches heading:', err);
   }
+  void writeCloudEntry('page_config', KEYS.coachesHeading, heading);
 }
 
 export function loadActivities(): ActivityContent[] {
@@ -378,6 +382,7 @@ export function saveActivities(activities: ActivityContent[]): void {
   } catch (err) {
     console.error('Failed to save activities:', err);
   }
+  void writeCloudEntry('page_config', KEYS.activities, activities);
 }
 
 export function loadCoaches(): CoachProfile[] {
@@ -416,6 +421,7 @@ export function saveCoaches(coaches: CoachProfile[]): void {
   } catch (err) {
     console.error('Failed to save coaches:', err);
   }
+  void writeCloudEntry('page_config', KEYS.coaches, coaches);
 }
 
 export function getCoachCustomizationKey(coachId: string): string {

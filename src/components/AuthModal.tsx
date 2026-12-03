@@ -14,11 +14,21 @@ import {
   Trash2,
   Sparkles,
   Check,
+  Cloud,
+  CloudUpload,
+  LogOut,
+  Download,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { AUTHORIZED_USER_EMAIL } from '../utils/imageCustomization';
 import { Language } from '../types';
 import logoGdl from '../assets/images/compas_gdl_logo_1787532989343.jpg';
+import { readAndOptimizeImageFile } from '../utils/imageOptimizer';
+import {
+  exportLocalCustomizationsJson,
+  importLocalCustomizationsJson,
+  pushAllLocalToCloud,
+} from '../utils/cloudSync';
 
 interface AuthModalProps {
   language: Language;
@@ -30,6 +40,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ language }) => {
     userName,
     userAvatarUrl,
     isAuthorizedUser,
+    isCloudAdmin,
+    firebaseUser,
+    signInWithGoogle,
+    signOutGoogle,
     setCurrentUserEmail,
     setUserName,
     setUserAvatarUrl,
@@ -46,7 +60,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ language }) => {
   const [isDragOver, setIsDragOver] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [isEditingName, setIsEditingName] = useState(false);
+  const [cloudStatusMsg, setCloudStatusMsg] = useState<string | null>(null);
+  const [cloudErrorMsg, setCloudErrorMsg] = useState<string | null>(null);
+  const [isSyncingCloud, setIsSyncingCloud] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const backupInputRef = useRef<HTMLInputElement>(null);
 
   if (!isAuthModalOpen) return null;
 
@@ -83,14 +101,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ language }) => {
     }
 
     setAvatarError(null);
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      if (result) {
-        setUserAvatarUrl(result);
-      }
-    };
-    reader.readAsDataURL(file);
+    void readAndOptimizeImageFile(file, 512, 180000)
+      .then((result) => {
+        if (result) setUserAvatarUrl(result);
+      })
+      .catch(() => {
+        setAvatarError(isEs ? 'Error al procesar la imagen.' : 'Failed to process image.');
+      });
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -113,6 +130,68 @@ export const AuthModal: React.FC<AuthModalProps> = ({ language }) => {
     setUserAvatarUrl(undefined);
     setUrlInput('');
     setAvatarError(null);
+  };
+
+  const handleGoogleSyncSignIn = async () => {
+    setCloudErrorMsg(null);
+    setCloudStatusMsg(null);
+    try {
+      await signInWithGoogle();
+      setCloudStatusMsg(
+        isEs
+          ? 'Sesión de Google conectada. Ya puedes sincronizar tus imágenes con la nube.'
+          : 'Google account connected. You can now sync your uploads to the cloud.'
+      );
+    } catch (err) {
+      setCloudErrorMsg(err instanceof Error ? err.message : 'Google sign-in failed.');
+    }
+  };
+
+  const handlePushLocalToCloud = async () => {
+    setIsSyncingCloud(true);
+    setCloudErrorMsg(null);
+    setCloudStatusMsg(null);
+    try {
+      const { syncedCount } = await pushAllLocalToCloud();
+      setCloudStatusMsg(
+        isEs
+          ? `${syncedCount} elementos sincronizados en la nube. Ahora aparecerán en Vercel y en todos los dispositivos.`
+          : `${syncedCount} items synced to cloud. They will now appear on Vercel and all devices.`
+      );
+    } catch (err) {
+      setCloudErrorMsg(err instanceof Error ? err.message : 'Cloud sync failed.');
+    } finally {
+      setIsSyncingCloud(false);
+    }
+  };
+
+  const handleDownloadBackup = () => {
+    const json = exportLocalCustomizationsJson();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'compas-gdl-customizations.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportBackup = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const text = ev.target?.result as string;
+        const count = importLocalCustomizationsJson(text);
+        setCloudStatusMsg(
+          isEs
+            ? `${count} elementos importados correctamente.`
+            : `${count} items imported successfully.`
+        );
+      } catch {
+        setCloudErrorMsg(isEs ? 'Archivo de respaldo inválido.' : 'Invalid backup JSON file.');
+      }
+    };
+    reader.readAsText(file);
   };
 
   // Tactical preset avatars
@@ -416,6 +495,126 @@ export const AuthModal: React.FC<AuthModalProps> = ({ language }) => {
                     )}
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* CLOUD SYNC (AI STUDIO <-> VERCEL) */}
+            <div className="p-3.5 rounded-xl border border-[#25D366]/35 bg-[#0c1411] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+                  <Cloud className="w-4 h-4 text-[#25D366]" />
+                  {isEs ? 'Sincronización Nube (Vercel)' : 'Cloud Sync (Vercel & Devices)'}
+                </span>
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${
+                    isCloudAdmin
+                      ? 'bg-[#25D366]/15 text-[#25D366] border border-[#25D366]/40'
+                      : 'bg-[#1a2126] text-gray-400 border border-gray-700'
+                  }`}
+                >
+                  {isCloudAdmin
+                    ? isEs
+                      ? 'Conectado'
+                      : 'Connected'
+                    : isEs
+                      ? 'Solo Local'
+                      : 'Local Only'}
+                </span>
+              </div>
+
+              <p className="text-[11px] font-sans text-gray-300 leading-relaxed">
+                {isEs
+                  ? 'Conecta tu cuenta de Google (luis.delarosacosio@gmail.com) para guardar las imágenes subidas en Firebase y que aparezcan automáticamente en Vercel y para todos los visitantes.'
+                  : 'Sign in with Google (luis.delarosacosio@gmail.com) to save uploaded images in Firebase so they appear automatically on Vercel and for all visitors.'}
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                {!isCloudAdmin ? (
+                  <button
+                    id="btn-google-cloud-signin"
+                    type="button"
+                    onClick={handleGoogleSyncSignIn}
+                    className="flex-1 py-2 px-3 rounded-xl bg-[#e5b83b] hover:bg-[#f3c64c] text-black font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <CloudUpload className="w-3.5 h-3.5" />
+                    <span>{isEs ? 'Conectar con Google' : 'Sign in with Google'}</span>
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      id="btn-sync-local-to-cloud"
+                      type="button"
+                      disabled={isSyncingCloud}
+                      onClick={handlePushLocalToCloud}
+                      className="flex-1 py-2 px-3 rounded-xl bg-[#25D366] hover:bg-[#2ee574] disabled:opacity-50 text-black font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <CloudUpload className="w-3.5 h-3.5" />
+                      <span>
+                        {isSyncingCloud
+                          ? isEs
+                            ? 'Sincronizando...'
+                            : 'Syncing...'
+                          : isEs
+                            ? 'Subir Imágenes Locales a Nube'
+                            : 'Sync Local Images to Cloud'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void signOutGoogle()}
+                      title={isEs ? 'Cerrar sesión de Google' : 'Sign out Google'}
+                      className="p-2 rounded-xl border border-[#2a3740] bg-[#131a20] text-gray-300 hover:text-white cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {firebaseUser?.email && !isCloudAdmin && (
+                <p className="text-[10px] text-amber-300">
+                  {isEs
+                    ? `Conectado como ${firebaseUser.email}. Inicia sesión con ${AUTHORIZED_USER_EMAIL} para publicar cambios en la nube.`
+                    : `Signed in as ${firebaseUser.email}. Sign in with ${AUTHORIZED_USER_EMAIL} to publish cloud changes.`}
+                </p>
+              )}
+
+              {cloudStatusMsg && (
+                <p className="text-[11px] text-[#25D366] font-sans">{cloudStatusMsg}</p>
+              )}
+              {cloudErrorMsg && (
+                <p className="text-[11px] text-red-400 font-sans">{cloudErrorMsg}</p>
+              )}
+
+              <div className="flex items-center gap-2 pt-1 border-t border-[#1c2824]">
+                <input
+                  ref={backupInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleImportBackup(f);
+                    e.target.value = '';
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={handleDownloadBackup}
+                  className="text-[10px] text-gray-300 hover:text-[#e5b83b] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>{isEs ? 'Exportar respaldo JSON' : 'Export JSON backup'}</span>
+                </button>
+                <span className="text-gray-600">•</span>
+                <button
+                  type="button"
+                  onClick={() => backupInputRef.current?.click()}
+                  className="text-[10px] text-gray-300 hover:text-[#e5b83b] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Upload className="w-3 h-3" />
+                  <span>{isEs ? 'Importar respaldo JSON' : 'Import JSON backup'}</span>
+                </button>
               </div>
             </div>
 

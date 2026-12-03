@@ -1,4 +1,5 @@
 import { ImageCustomization, DEFAULT_IMAGE_CUSTOMIZATION } from '../types';
+import { writeCloudEntry } from './cloudSync';
 import {
   BosqueHeroContent,
   BosqueSectionHeading,
@@ -261,6 +262,7 @@ export function saveMmaHero(hero: BosqueHeroContent): void {
   } catch (err) {
     console.error('Failed to save MMA hero content:', err);
   }
+  void writeCloudEntry('page_config', KEYS.hero, hero);
 }
 
 export function loadMmaActivitiesHeading(): BosqueSectionHeading {
@@ -279,6 +281,7 @@ export function saveMmaActivitiesHeading(heading: BosqueSectionHeading): void {
   } catch (err) {
     console.error('Failed to save MMA activities heading:', err);
   }
+  void writeCloudEntry('page_config', KEYS.activitiesHeading, heading);
 }
 
 export function loadMmaCoachesHeading(): BosqueSectionHeading {
@@ -297,6 +300,7 @@ export function saveMmaCoachesHeading(heading: BosqueSectionHeading): void {
   } catch (err) {
     console.error('Failed to save MMA coaches heading:', err);
   }
+  void writeCloudEntry('page_config', KEYS.coachesHeading, heading);
 }
 
 export function loadMmaActivities(): MmaActivityContent[] {
@@ -322,6 +326,7 @@ export function saveMmaActivities(activities: MmaActivityContent[]): void {
   } catch (err) {
     console.error('Failed to save MMA activities:', err);
   }
+  void writeCloudEntry('page_config', KEYS.activities, activities);
 }
 
 export function loadMmaCoaches(): CoachProfile[] {
@@ -360,6 +365,7 @@ export function saveMmaCoaches(coaches: CoachProfile[]): void {
   } catch (err) {
     console.error('Failed to save MMA coaches:', err);
   }
+  void writeCloudEntry('page_config', KEYS.coaches, coaches);
 }
 
 export function getMmaImageConfig(

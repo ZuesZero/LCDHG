@@ -16,6 +16,7 @@ import { Language } from '../types';
 import logoGdl from '../assets/images/compas_gdl_logo_1787532989343.jpg';
 import logoHierro from '../assets/images/compas_hierro_logo_1787460577926.jpg';
 import logoCompas from '../assets/images/los_compas_logo_1787460803535.jpg';
+import { readAndOptimizeImageFile } from '../utils/imageOptimizer';
 
 interface LogoEditorModalProps {
   language: Language;
@@ -78,19 +79,17 @@ export const LogoEditorModal: React.FC<LogoEditorModalProps> = ({ language }) =>
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      if (result) {
-        setBrandLogoUrl(result);
-        setErrorMessage(null);
-        triggerToast(isEs ? '¡Logo actualizado exitosamente!' : 'Logo updated successfully!');
-      }
-    };
-    reader.onerror = () => {
-      setErrorMessage(isEs ? 'Error al leer el archivo.' : 'Failed to read image file.');
-    };
-    reader.readAsDataURL(file);
+    void readAndOptimizeImageFile(file, 512, 180000)
+      .then((result) => {
+        if (result) {
+          setBrandLogoUrl(result);
+          setErrorMessage(null);
+          triggerToast(isEs ? '¡Logo actualizado exitosamente!' : 'Logo updated successfully!');
+        }
+      })
+      .catch(() => {
+        setErrorMessage(isEs ? 'Error al leer el archivo.' : 'Failed to read image file.');
+      });
   };
 
   const handleApplyUrl = (e?: React.FormEvent) => {

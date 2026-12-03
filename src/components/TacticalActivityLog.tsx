@@ -23,6 +23,7 @@ import { ActivityLogItem, Language, ActivityStatus, ActivityPriority } from '../
 import { getT } from '../data/translations';
 import { useAuth } from '../context/AuthContext';
 import { AUTHORIZED_USER_EMAIL } from '../utils/imageCustomization';
+import { CLOUD_SYNC_EVENT, writeCloudEntry } from '../utils/cloudSync';
 
 interface TacticalActivityLogProps {
   language: Language;
@@ -124,6 +125,25 @@ export const TacticalActivityLog: React.FC<TacticalActivityLogProps> = ({
     return getDefaultActivities();
   });
 
+  // Listen for live cloud sync updates
+  useEffect(() => {
+    const handleSync = () => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setItems(parsed);
+          }
+        }
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener(CLOUD_SYNC_EVENT, handleSync);
+    return () => window.removeEventListener(CLOUD_SYNC_EVENT, handleSync);
+  }, []);
+
   // Save to localStorage
   useEffect(() => {
     try {
@@ -209,7 +229,9 @@ export const TacticalActivityLog: React.FC<TacticalActivityLogProps> = ({
       category: formCategory,
     };
 
-    setItems((prev) => [newActivity, ...prev]);
+    const nextItems = [newActivity, ...items];
+    setItems(nextItems);
+    void writeCloudEntry('activity_log', STORAGE_KEY, nextItems);
     setIsAddModalOpen(false);
     showToast(language === 'ES' ? '¡Actividad agregada con éxito!' : 'Activity scheduled successfully!');
 
@@ -220,7 +242,9 @@ export const TacticalActivityLog: React.FC<TacticalActivityLogProps> = ({
 
   const handleDeleteActivity = (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    setItems((prev) => prev.filter((item) => item.id !== id));
+    const nextItems = items.filter((item) => item.id !== id);
+    setItems(nextItems);
+    void writeCloudEntry('activity_log', STORAGE_KEY, nextItems);
     if (selectedId === id) setSelectedId(null);
     setItemToDelete(null);
     showToast(language === 'ES' ? 'Actividad eliminada' : 'Activity removed');
@@ -229,6 +253,7 @@ export const TacticalActivityLog: React.FC<TacticalActivityLogProps> = ({
   const handleRestoreDefaults = () => {
     const defaults = getDefaultActivities();
     setItems(defaults);
+    void writeCloudEntry('activity_log', STORAGE_KEY, defaults);
     showToast(language === 'ES' ? 'Actividades restauradas' : 'Defaults restored');
   };
 

@@ -56,6 +56,12 @@ npm run build
 npm start
 ```
 
+## Cloud Sync Across AI Studio & Vercel
+
+- `firebase-applet-config.json` is included in the repository so public visitors on Vercel automatically load all published images, logos, slides, schedules, and map locations from Firebase Firestore.
+- To publish uploaded images from AI Studio or Vercel to the shared cloud database, open the operator profile modal, click **Sign in with Google** as `luis.delarosacosio@gmail.com`, and click **Sync Local Images to Cloud** (any new uploads while signed in sync automatically).
+- If you sign in with Google directly on your Vercel domain, add your `*.vercel.app` domain under **Firebase Console → Authentication → Settings → Authorized domains**.
+
 ## Uploading to GitHub
 
 From the project root directory, run:

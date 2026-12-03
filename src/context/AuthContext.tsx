@@ -1,6 +1,16 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, User as FirebaseUser } from 'firebase/auth';
 import { AUTHORIZED_USER_EMAIL } from '../utils/imageCustomization';
 import defaultLogoImg from '../assets/images/compas_gdl_logo_1787532989343.jpg';
+import { auth, googleProvider } from '../lib/firebase';
+import {
+  ADMIN_EMAIL,
+  CLOUD_SYNC_EVENT,
+  deleteCloudEntry,
+  subscribeToCloudEntries,
+  writeCloudEntry,
+} from '../utils/cloudSync';
+import { optimizeImageDataUrl } from '../utils/imageOptimizer';
 
 interface AuthContextType {
   currentUserEmail: string;
@@ -9,6 +19,11 @@ interface AuthContextType {
   brandLogoUrl: string;
   defaultLogoImg: string;
   isAuthorizedUser: boolean;
+  firebaseUser: FirebaseUser | null;
+  isCloudAdmin: boolean;
+  isAuthReady: boolean;
+  signInWithGoogle: () => Promise<void>;
+  signOutGoogle: () => Promise<void>;
   setCurrentUserEmail: (email: string) => void;
   setUserName: (name: string) => void;
   setUserAvatarUrl: (url: string | undefined) => void;
@@ -30,6 +45,9 @@ const LOCAL_STORAGE_USER_AVATAR_KEY = 'compas_current_user_avatar';
 const LOCAL_STORAGE_BRAND_LOGO_KEY = 'compas_brand_logo_url';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [isAuthReady, setIsAuthReady] = useState(false);
+
   const [currentUserEmail, setCurrentUserEmailState] = useState<string>(() => {
     try {
       const stored = localStorage.getItem(LOCAL_STORAGE_USER_KEY);
@@ -81,6 +99,59 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
 
+  // Subscribe to Firebase Auth & real-time Firestore site entries (for public read + cross-deployment sync)
+  useEffect(() => {
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      setFirebaseUser(user);
+      setIsAuthReady(true);
+      if (user?.email) {
+        setCurrentUserEmailState(user.email);
+        try {
+          localStorage.setItem(LOCAL_STORAGE_USER_KEY, user.email);
+        } catch {
+          // ignore
+        }
+        if (user.displayName) {
+          setUserNameState(user.displayName.toUpperCase());
+          try {
+            localStorage.setItem(LOCAL_STORAGE_USER_NAME_KEY, user.displayName.toUpperCase());
+          } catch {
+            // ignore
+          }
+        }
+      }
+    });
+
+    const unsubscribeCloud = subscribeToCloudEntries();
+
+    const handleCloudSync = () => {
+      try {
+        const storedLogo = localStorage.getItem(LOCAL_STORAGE_BRAND_LOGO_KEY);
+        setBrandLogoUrlState(storedLogo && storedLogo.trim().length > 0 ? storedLogo.trim() : defaultLogoImg);
+        const storedAvatar = localStorage.getItem(LOCAL_STORAGE_USER_AVATAR_KEY);
+        setUserAvatarUrlState(storedAvatar && storedAvatar.trim().length > 0 ? storedAvatar.trim() : undefined);
+      } catch {
+        // ignore
+      }
+    };
+
+    window.addEventListener(CLOUD_SYNC_EVENT, handleCloudSync);
+
+    return () => {
+      unsubscribeAuth();
+      unsubscribeCloud();
+      window.removeEventListener(CLOUD_SYNC_EVENT, handleCloudSync);
+    };
+  }, []);
+
+  const signInWithGoogle = async () => {
+    await signInWithPopup(auth, googleProvider);
+  };
+
+  const signOutGoogle = async () => {
+    await signOut(auth);
+  };
+
   const setCurrentUserEmail = (email: string) => {
     const clean = email.trim();
     setCurrentUserEmailState(clean);
@@ -105,10 +176,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUserAvatarUrlState(url);
     try {
       if (url) {
-        localStorage.setItem(LOCAL_STORAGE_USER_KEY ? `${LOCAL_STORAGE_USER_AVATAR_KEY}_${currentUserEmail}` : LOCAL_STORAGE_USER_AVATAR_KEY, url);
+        localStorage.setItem(
+          LOCAL_STORAGE_USER_KEY ? `${LOCAL_STORAGE_USER_AVATAR_KEY}_${currentUserEmail}` : LOCAL_STORAGE_USER_AVATAR_KEY,
+          url
+        );
         localStorage.setItem(LOCAL_STORAGE_USER_AVATAR_KEY, url);
+        void optimizeImageDataUrl(url, 512, 180000).then((optimized) => {
+          void writeCloudEntry('user_avatar', LOCAL_STORAGE_USER_AVATAR_KEY, optimized);
+        });
       } else {
         localStorage.removeItem(LOCAL_STORAGE_USER_AVATAR_KEY);
+        void deleteCloudEntry(LOCAL_STORAGE_USER_AVATAR_KEY);
       }
     } catch {
       // ignore
@@ -122,6 +200,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // ignore
     }
+    void optimizeImageDataUrl(url, 512, 180000).then((optimized) => {
+      void writeCloudEntry('brand_logo', LOCAL_STORAGE_BRAND_LOGO_KEY, optimized);
+    });
   };
 
   const resetBrandLogoUrl = () => {
@@ -131,6 +212,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // ignore
     }
+    void deleteCloudEntry(LOCAL_STORAGE_BRAND_LOGO_KEY);
   };
 
   const loginAsAuthorizedUser = () => {
@@ -146,6 +228,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const isAuthorizedUser =
     currentUserEmail.trim().toLowerCase() === AUTHORIZED_USER_EMAIL.toLowerCase();
 
+  const isCloudAdmin = Boolean(
+    firebaseUser?.email &&
+      firebaseUser.email.trim().toLowerCase() === ADMIN_EMAIL &&
+      firebaseUser.emailVerified
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -155,6 +243,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         brandLogoUrl,
         defaultLogoImg,
         isAuthorizedUser,
+        firebaseUser,
+        isCloudAdmin,
+        isAuthReady,
+        signInWithGoogle,
+        signOutGoogle,
         setCurrentUserEmail,
         setUserName,
         setUserAvatarUrl,
@@ -180,4 +273,3 @@ export const useAuth = (): AuthContextType => {
   }
   return context;
 };
-

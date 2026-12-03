@@ -1,5 +1,6 @@
 import { Language } from '../types';
 import { getT } from '../data/translations';
+import { deleteCloudEntry, writeCloudEntry } from './cloudSync';
 
 export interface CardTextData {
   title: string;
@@ -96,18 +97,22 @@ export function getSavedSectionTexts(language: Language): SectionTextData {
 }
 
 export function saveSectionTexts(language: Language, data: SectionTextData): void {
+  const fullKey = `${STORAGE_PREFIX}${language}`;
   try {
-    localStorage.setItem(`${STORAGE_PREFIX}${language}`, JSON.stringify(data));
+    localStorage.setItem(fullKey, JSON.stringify(data));
   } catch (err) {
     console.error('Failed to save section texts:', err);
   }
+  void writeCloudEntry('section_text', fullKey, data);
 }
 
 export function resetSavedSectionTexts(language: Language): SectionTextData {
+  const fullKey = `${STORAGE_PREFIX}${language}`;
   try {
-    localStorage.removeItem(`${STORAGE_PREFIX}${language}`);
+    localStorage.removeItem(fullKey);
   } catch (err) {
     console.error('Failed to reset section texts:', err);
   }
+  void deleteCloudEntry(fullKey);
   return getDefaultSectionTexts(language);
 }
