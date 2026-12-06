@@ -7,6 +7,7 @@ import {
   ADMIN_EMAIL,
   CLOUD_SYNC_EVENT,
   deleteCloudEntry,
+  pushAllLocalToCloud,
   subscribeToCloudEntries,
   writeCloudEntry,
 } from '../utils/cloudSync';
@@ -24,6 +25,7 @@ interface AuthContextType {
   isAuthReady: boolean;
   signInWithGoogle: () => Promise<void>;
   signOutGoogle: () => Promise<void>;
+  syncLocalToCloudWithAuth: () => Promise<{ syncedCount: number }>;
   setCurrentUserEmail: (email: string) => void;
   setUserName: (name: string) => void;
   setUserAvatarUrl: (url: string | undefined) => void;
@@ -155,11 +157,54 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const signInWithGoogle = async () => {
-    await signInWithPopup(auth, googleProvider);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname;
+        throw new Error(
+          `Dominio no autorizado en Firebase (${host}). Agrégalo en Firebase Console -> Authentication -> Authorized domains, o usa Exportar/Importar JSON.`
+        );
+      }
+      if (code === 'auth/popup-blocked') {
+        throw new Error(
+          'El navegador bloqueó la ventana emergente de Google. Permite pop-ups para este sitio o ábrelo en una pestaña nueva.'
+        );
+      }
+      throw err;
+    }
   };
 
   const signOutGoogle = async () => {
     await signOut(auth);
+  };
+
+  const syncLocalToCloudWithAuth = async (): Promise<{ syncedCount: number }> => {
+    let user = auth.currentUser;
+    if (!user || !user.email || user.email.trim().toLowerCase() !== ADMIN_EMAIL || !user.emailVerified) {
+      const cred = await signInWithPopup(auth, googleProvider).catch((err: unknown) => {
+        const code = (err as { code?: string })?.code || '';
+        if (code === 'auth/unauthorized-domain') {
+          const host = window.location.hostname;
+          throw new Error(
+            `Dominio no autorizado en Firebase (${host}). Agrégalo en Firebase Console -> Authentication -> Authorized domains, o usa Exportar/Importar JSON.`
+          );
+        }
+        if (code === 'auth/popup-blocked') {
+          throw new Error(
+            'El navegador bloqueó la ventana emergente de Google. Permite pop-ups para este sitio o ábrelo en una pestaña nueva.'
+          );
+        }
+        throw err;
+      });
+      user = cred.user;
+    }
+    if (!user?.email || user.email.trim().toLowerCase() !== ADMIN_EMAIL) {
+      await signOut(auth);
+      throw new Error(`Inicia sesión con la cuenta de administrador (${ADMIN_EMAIL}).`);
+    }
+    return pushAllLocalToCloud();
   };
 
   const setCurrentUserEmail = (email: string) => {
@@ -258,6 +303,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthReady,
         signInWithGoogle,
         signOutGoogle,
+        syncLocalToCloudWithAuth,
         setCurrentUserEmail,
         setUserName,
         setUserAvatarUrl,

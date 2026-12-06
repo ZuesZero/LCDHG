@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, Settings, User, ShieldCheck, Camera } from 'lucide-react';
+import { Bell, Settings, User, ShieldCheck, Camera, Cloud } from 'lucide-react';
 import { Language, NavTab } from '../types';
 import { getT } from '../data/translations';
 import { useAuth } from '../context/AuthContext';
@@ -32,6 +32,7 @@ export const Header: React.FC<HeaderProps> = ({
     userName,
     userAvatarUrl,
     isAuthorizedUser,
+    isCloudAdmin,
     setIsAuthModalOpen,
     brandLogoUrl,
     defaultLogoImg,
@@ -85,6 +86,23 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Right: Actions & Tools */}
         <div className="flex items-center gap-3 lg:gap-5">
+          {/* Mobile Profile & Cloud Sync button */}
+          <button
+            id="sign-in-btn-mobile"
+            type="button"
+            onClick={() => setIsAuthModalOpen(true)}
+            title={isEs ? 'Perfil y Sincronización Nube' : 'Profile & Cloud Sync'}
+            className={`md:hidden p-2 rounded transition-colors focus:outline-none relative ${
+              isCloudAdmin
+                ? 'text-[#25D366] hover:bg-[#161c20]'
+                : isAuthorizedUser
+                  ? 'text-[#e5b83b] hover:bg-[#161c20]'
+                  : 'text-gray-400 hover:text-gray-200 hover:bg-[#161c20]'
+            }`}
+          >
+            <Cloud className="w-4 h-4" />
+          </button>
+
           {/* Sign In / Active Commander Profile button */}
           <button
             id="sign-in-btn"

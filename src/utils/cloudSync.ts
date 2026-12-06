@@ -39,10 +39,14 @@ export function toSafeEntryId(storageKey: string): string {
   return cleaned.slice(0, 128) || 'entry';
 }
 
-async function sanitizeValueForFirestore(value: unknown): Promise<unknown> {
+async function sanitizeValueForFirestore(
+  value: unknown,
+  maxDim = 1000,
+  maxBytes = 240000
+): Promise<unknown> {
   if (typeof value === 'string') {
     if (value.startsWith('data:image/')) {
-      return optimizeImageDataUrl(value, 1000, 240000);
+      return optimizeImageDataUrl(value, maxDim, maxBytes);
     }
     return value;
   }
@@ -50,7 +54,7 @@ async function sanitizeValueForFirestore(value: unknown): Promise<unknown> {
     const out: unknown[] = [];
     for (const item of value) {
       if (item !== undefined) {
-        out.push(await sanitizeValueForFirestore(item));
+        out.push(await sanitizeValueForFirestore(item, maxDim, maxBytes));
       }
     }
     return out;
@@ -59,7 +63,7 @@ async function sanitizeValueForFirestore(value: unknown): Promise<unknown> {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
       if (v !== undefined) {
-        out[k] = await sanitizeValueForFirestore(v);
+        out[k] = await sanitizeValueForFirestore(v, maxDim, maxBytes);
       }
     }
     return out;
@@ -79,7 +83,9 @@ export async function writeCloudEntry(
   const entryId = toSafeEntryId(storageKey);
   const docPath = `${COLLECTION_NAME}/${entryId}`;
   const docRef = doc(db, COLLECTION_NAME, entryId);
-  const sanitized = await sanitizeValueForFirestore(rawData);
+  const maxDim = kind === 'page_config' ? 720 : 1000;
+  const maxBytes = kind === 'page_config' ? 90000 : 240000;
+  const sanitized = await sanitizeValueForFirestore(rawData, maxDim, maxBytes);
   const payload: Record<string, unknown> = { data: sanitized };
 
   try {
@@ -271,6 +277,28 @@ export async function pushAllLocalToCloud(): Promise<{ syncedCount: number }> {
   }
 
   return { syncedCount };
+}
+
+export function countLocalSyncableEntries(): number {
+  let count = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('compas_')) continue;
+      if (k === 'compas_custom_showcase_slides_v1') {
+        const raw = localStorage.getItem(k);
+        if (raw) {
+          const arr = JSON.parse(raw) as unknown[];
+          if (Array.isArray(arr)) count += arr.length;
+        }
+        continue;
+      }
+      if (classifyStorageKey(k)) count++;
+    }
+  } catch {
+    // ignore
+  }
+  return count;
 }
 
 export function exportLocalCustomizationsJson(): string {

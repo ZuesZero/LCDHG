@@ -20,6 +20,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowRight,
+  CloudUpload,
 } from 'lucide-react';
 import {
   ImageCustomization,
@@ -58,7 +59,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
   onSave,
   language,
 }) => {
-  const { isAuthorizedUser } = useAuth();
+  const { isAuthorizedUser, isCloudAdmin, setIsAuthModalOpen } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>('upload');
   const [config, setConfig] = useState<ImageCustomization>(currentCustomization);
   const [urlInput, setUrlInput] = useState('');
@@ -1245,7 +1246,22 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
                 <span>{isEs ? 'Restablecer' : 'Reset All'}</span>
               </button>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
+                {isAuthorizedUser && !isCloudAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setIsAuthModalOpen(true)}
+                    className="px-2.5 py-1.5 rounded-lg border border-[#e5b83b]/40 bg-[#171c22] hover:border-[#e5b83b] text-amber-300 text-[10px] font-mono inline-flex items-center gap-1.5 cursor-pointer"
+                    title={
+                      isEs
+                        ? 'Los cambios locales requieren conectar Google para verse en Vercel'
+                        : 'Local edits require Google sign-in to appear on Vercel'
+                    }
+                  >
+                    <CloudUpload className="w-3 h-3" />
+                    <span>{isEs ? 'Solo local · Sincronizar Vercel' : 'Local only · Sync Vercel'}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={onClose}

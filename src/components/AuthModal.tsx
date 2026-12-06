@@ -44,6 +44,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ language }) => {
     firebaseUser,
     signInWithGoogle,
     signOutGoogle,
+    syncLocalToCloudWithAuth,
     setCurrentUserEmail,
     setUserName,
     setUserAvatarUrl,
@@ -133,17 +134,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({ language }) => {
   };
 
   const handleGoogleSyncSignIn = async () => {
+    setIsSyncingCloud(true);
     setCloudErrorMsg(null);
     setCloudStatusMsg(null);
     try {
-      await signInWithGoogle();
+      const { syncedCount } = await syncLocalToCloudWithAuth();
       setCloudStatusMsg(
         isEs
-          ? 'Sesión de Google conectada. Ya puedes sincronizar tus imágenes con la nube.'
-          : 'Google account connected. You can now sync your uploads to the cloud.'
+          ? `Sesión de Google conectada y ${syncedCount} elementos sincronizados en la nube para Vercel.`
+          : `Google connected and ${syncedCount} items synced to the cloud for Vercel.`
       );
     } catch (err) {
       setCloudErrorMsg(err instanceof Error ? err.message : 'Google sign-in failed.');
+    } finally {
+      setIsSyncingCloud(false);
     }
   };
 
@@ -533,11 +537,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({ language }) => {
                   <button
                     id="btn-google-cloud-signin"
                     type="button"
+                    disabled={isSyncingCloud}
                     onClick={handleGoogleSyncSignIn}
-                    className="flex-1 py-2 px-3 rounded-xl bg-[#e5b83b] hover:bg-[#f3c64c] text-black font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="flex-1 py-2 px-3 rounded-xl bg-[#e5b83b] hover:bg-[#f3c64c] disabled:opacity-50 text-black font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <CloudUpload className="w-3.5 h-3.5" />
-                    <span>{isEs ? 'Conectar con Google' : 'Sign in with Google'}</span>
+                    <span>
+                      {isSyncingCloud
+                        ? isEs
+                          ? 'Conectando y subiendo...'
+                          : 'Connecting & syncing...'
+                        : isEs
+                          ? 'Conectar Google y Subir a Vercel'
+                          : 'Sign in & Sync to Vercel'}
+                    </span>
                   </button>
                 ) : (
                   <>

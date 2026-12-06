@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CheckCircle2, ChevronRight, Users, Sliders, Sparkles, Edit3, Type, FileText } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Users, Sliders, Sparkles, Edit3, Cloud, CloudUpload } from 'lucide-react';
 import { Language, ImageCustomization } from '../types';
 import { getT } from '../data/translations';
 import { IrrigationSystemType } from './IrrigationConfigModal';
@@ -18,11 +18,11 @@ import {
 } from '../utils/textCustomization';
 import { ImageEditorModal } from './ImageEditorModal';
 import { SectionTextEditorModal } from './SectionTextEditorModal';
-import { CLOUD_SYNC_EVENT } from '../utils/cloudSync';
+import { CLOUD_SYNC_EVENT, countLocalSyncableEntries } from '../utils/cloudSync';
 
 import residentialImg from '../assets/images/compas_hierro_post_de7oth4u2xl.jpg';
-import commercialImg from '../assets/images/commercial_irrigation_1787884092536.jpg';
-import agriculturalImg from '../assets/images/agricultural_irrigation_1787884107318.jpg';
+import commercialImg from '../assets/images/mma_box_kukulkan_hero_1795901800337.jpg';
+import agriculturalImg from '../assets/images/staff_banner_default.png';
 
 interface IrrigationDisplayTableProps {
   language: Language;
@@ -33,8 +33,11 @@ export const IrrigationDisplayTable: React.FC<IrrigationDisplayTableProps> = ({
   language,
   onConfigure,
 }) => {
-  const { isAuthorizedUser } = useAuth();
+  const { isAuthorizedUser, isCloudAdmin, syncLocalToCloudWithAuth, setIsAuthModalOpen } = useAuth();
   const isEs = language === 'ES';
+  const [isSyncingVercel, setIsSyncingVercel] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [localEntriesCount, setLocalEntriesCount] = useState<number>(() => countLocalSyncableEntries());
 
   // Customizable section sentences & texts (loaded from local storage / defaults)
   const [sectionTexts, setSectionTexts] = useState<SectionTextData>(() =>
@@ -54,6 +57,7 @@ export const IrrigationDisplayTable: React.FC<IrrigationDisplayTableProps> = ({
         commercial: getSavedCustomization('commercial'),
         agricultural: getSavedCustomization('agricultural'),
       });
+      setLocalEntriesCount(countLocalSyncableEntries());
     };
     window.addEventListener(CLOUD_SYNC_EVENT, handleSync);
     return () => window.removeEventListener(CLOUD_SYNC_EVENT, handleSync);
@@ -84,6 +88,28 @@ export const IrrigationDisplayTable: React.FC<IrrigationDisplayTableProps> = ({
       ...prev,
       [editingSystem.type]: config,
     }));
+    setLocalEntriesCount(countLocalSyncableEntries());
+  };
+
+  const handleOneClickSyncToVercel = async () => {
+    setIsSyncingVercel(true);
+    setSyncNotice(null);
+    try {
+      const { syncedCount } = await syncLocalToCloudWithAuth();
+      setSyncNotice({
+        type: 'ok',
+        text: isEs
+          ? `${syncedCount} imágenes/textos sincronizados en la nube. Ya están disponibles en Vercel.`
+          : `${syncedCount} images/texts synced to cloud. Now live on Vercel.`,
+      });
+    } catch (err) {
+      setSyncNotice({
+        type: 'err',
+        text: err instanceof Error ? err.message : (isEs ? 'No se pudo sincronizar.' : 'Sync failed.'),
+      });
+    } finally {
+      setIsSyncingVercel(false);
+    }
   };
 
   const handleOpenTextEditor = (tab: 'header' | 'residential' | 'commercial' | 'agricultural' = 'header') => {
@@ -148,7 +174,7 @@ export const IrrigationDisplayTable: React.FC<IrrigationDisplayTableProps> = ({
 
             {/* Exclusive Authorized Badge & Section Edit Button for luis.delarosacosio@gmail.com */}
             {isAuthorizedUser && (
-              <div className="flex items-center gap-2 ml-1">
+              <div className="flex items-center gap-2 flex-wrap ml-1">
                 <span className="inline-flex items-center gap-1 bg-[#1f1908] text-[#e5b83b] border border-[#e5b83b]/40 text-[10px] font-mono-tactical px-2.5 py-0.5 rounded-full uppercase">
                   <Sparkles className="w-3 h-3" />
                   {isEs ? 'Modo Editor' : 'Editor Mode'}
@@ -163,12 +189,67 @@ export const IrrigationDisplayTable: React.FC<IrrigationDisplayTableProps> = ({
                   <Edit3 className="w-3.5 h-3.5 stroke-[2.5]" />
                   <span>{isEs ? 'EDITAR FRASES' : 'EDIT SENTENCES'}</span>
                 </button>
+                <button
+                  id="btn-table-sync-vercel"
+                  type="button"
+                  disabled={isSyncingVercel}
+                  onClick={() => void handleOneClickSyncToVercel()}
+                  className={`inline-flex items-center gap-1.5 text-[11px] font-mono-tactical font-bold px-3 py-1 rounded-md uppercase tracking-wider transition-all cursor-pointer active:scale-95 disabled:opacity-60 ${
+                    isCloudAdmin
+                      ? 'bg-[#0f2419] hover:bg-[#143323] text-[#25D366] border border-[#25D366]/50'
+                      : 'bg-[#17212b] hover:bg-[#1f2d3b] text-amber-300 border border-[#e5b83b]/60'
+                  }`}
+                  title={
+                    isEs
+                      ? 'Publicar imágenes y textos guardados localmente en Firebase para que aparezcan en Vercel'
+                      : 'Publish locally saved images & texts to Firebase so they appear on Vercel'
+                  }
+                >
+                  {isCloudAdmin ? (
+                    <Cloud className="w-3.5 h-3.5" />
+                  ) : (
+                    <CloudUpload className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {isSyncingVercel
+                      ? isEs
+                        ? 'SINCRONIZANDO...'
+                        : 'SYNCING...'
+                      : isCloudAdmin
+                        ? isEs
+                          ? 'NUBE ACTIVA · RE-SINCRONIZAR'
+                          : 'CLOUD LIVE · RE-SYNC'
+                        : isEs
+                          ? `SINCRONIZAR CON VERCEL${localEntriesCount > 0 ? ` (${localEntriesCount})` : ''}`
+                          : `SYNC TO VERCEL${localEntriesCount > 0 ? ` (${localEntriesCount})` : ''}`}
+                  </span>
+                </button>
               </div>
             )}
           </div>
           <p className="text-sm sm:text-base font-medium max-w-2xl text-gray-300">
             {sectionTexts.sectionSubtitle}
           </p>
+          {isAuthorizedUser && syncNotice && (
+            <div
+              className={`mt-2 px-3 py-2 rounded-lg border text-xs font-sans flex items-center justify-between gap-2 ${
+                syncNotice.type === 'ok'
+                  ? 'bg-[#0e2016] border-[#25D366]/40 text-[#25D366]'
+                  : 'bg-red-950/40 border-red-500/40 text-red-300'
+              }`}
+            >
+              <span>{syncNotice.text}</span>
+              {syncNotice.type === 'err' && (
+                <button
+                  type="button"
+                  onClick={() => setIsAuthModalOpen(true)}
+                  className="underline font-bold text-amber-300 flex-shrink-0 cursor-pointer"
+                >
+                  {isEs ? 'Abrir respaldo JSON' : 'Open JSON backup'}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
