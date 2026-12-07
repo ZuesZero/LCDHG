@@ -663,6 +663,25 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
     ? savedTarget?.accessNotesEs || defaultAccessNotesEs
     : savedTarget?.accessNotesEn || defaultAccessNotesEn;
 
+  const fallbackQuery =
+    savedTarget?.mode === 'manual' &&
+    typeof savedTarget.lat === 'number' &&
+    typeof savedTarget.lng === 'number'
+      ? `${savedTarget.lat},${savedTarget.lng}`
+      : savedTarget?.searchQuery?.trim() || primarySearchQuery;
+
+  const fallbackGoogleMapsUri = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    fallbackQuery
+  )}`;
+
+  const fallbackAddressText =
+    savedTarget?.customAddress?.trim() ||
+    (savedTarget?.mode === 'manual' &&
+    typeof savedTarget.lat === 'number' &&
+    typeof savedTarget.lng === 'number'
+      ? `${savedTarget.lat.toFixed(6)}, ${savedTarget.lng.toFixed(6)}`
+      : primarySearchQuery);
+
   return (
     <section
       id={sectionId}
@@ -930,18 +949,42 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
               />
             </APIProvider>
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-3">
-              <AlertTriangle className="w-8 h-8 text-[#e5b83b]" />
-              <p className="text-sm font-semibold text-white">
-                {isEs
-                  ? 'Clave de Google Maps no configurada en el entorno.'
-                  : 'Google Maps API key is not configured in the environment.'}
-              </p>
-              <p className="text-xs text-gray-400 max-w-md">
-                {isEs
-                  ? 'Configura VITE_GOOGLE_MAPS_API_KEY para activar el mapa interactivo.'
-                  : 'Configure VITE_GOOGLE_MAPS_API_KEY to enable the interactive map.'}
-              </p>
+            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-4 bg-[radial-gradient(circle_at_center,_rgba(229,184,59,0.08)_0%,_rgba(11,14,17,1)_70%)]">
+              <div className="w-12 h-12 rounded-2xl bg-[#1a1508] border border-[#e5b83b]/40 flex items-center justify-center text-[#e5b83b]">
+                <MapPin className="w-6 h-6" />
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-base font-bold text-white">
+                  {savedTarget?.customTitle?.trim() || defaultTitle}
+                </p>
+                <p className="text-xs text-gray-300 max-w-md">
+                  {fallbackAddressText}
+                </p>
+              </div>
+              <a
+                href={fallbackGoogleMapsUri}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#e5b83b] hover:bg-[#f3c64c] text-black font-mono-tactical font-bold text-xs uppercase tracking-wider transition-all shadow-[0_0_16px_rgba(229,184,59,0.28)]"
+              >
+                <span>{isEs ? 'Abrir Ubicación en Google Maps' : 'Open Location in Google Maps'}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <div className="pt-2 border-t border-[#1e272e] max-w-md space-y-1">
+                <p className="text-[11px] font-semibold text-amber-300 flex items-center justify-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span>
+                    {isEs
+                      ? 'Mapa interactivo pendiente de clave VITE_GOOGLE_MAPS_API_KEY'
+                      : 'Interactive map requires VITE_GOOGLE_MAPS_API_KEY'}
+                  </span>
+                </p>
+                <p className="text-[11px] text-gray-400 leading-relaxed">
+                  {isEs
+                    ? 'En Vercel: Project Settings → Environment Variables → agrega VITE_GOOGLE_MAPS_API_KEY con tu clave de Google Maps y haz Redeploy.'
+                    : 'On Vercel: Project Settings → Environment Variables → add VITE_GOOGLE_MAPS_API_KEY with your Google Maps key and Redeploy.'}
+                </p>
+              </div>
             </div>
           )}
 
@@ -963,7 +1006,7 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
                   {isEs ? venueLabelEs : venueLabelEn}
                 </span>
               </div>
-              {isAuthorizedUser && !isEditingPosition && (
+              {isAuthorizedUser && !isEditingPosition && apiKey && (
                 <button
                   type="button"
                   onClick={openPositionEditor}
@@ -977,13 +1020,15 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
 
             <div className="space-y-2">
               <h3 className="font-display-tactical text-xl font-bold text-white">
-                {resolvedPlace?.displayName || defaultTitle}
+                {resolvedPlace?.displayName || savedTarget?.customTitle?.trim() || defaultTitle}
               </h3>
               <p className="text-sm text-gray-300 leading-relaxed">
                 {resolvedPlace?.formattedAddress ||
-                  (isEs
-                    ? 'Consultando dirección oficial en Google Maps...'
-                    : 'Loading verified address from Google Maps...')}
+                  (apiKey
+                    ? isEs
+                      ? 'Consultando dirección oficial en Google Maps...'
+                      : 'Loading verified address from Google Maps...'
+                    : fallbackAddressText)}
               </p>
               {resolvedPlace?.location && (
                 <p className="text-xs font-mono-tactical text-gray-400 tabular-nums">
@@ -1008,9 +1053,9 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
             </div>
           </div>
 
-          {resolvedPlace?.googleMapsURI && (
+          {(resolvedPlace?.googleMapsURI || !apiKey) && (
             <a
-              href={resolvedPlace.googleMapsURI}
+              href={resolvedPlace?.googleMapsURI || fallbackGoogleMapsUri}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full py-3 px-4 rounded-xl bg-[#e5b83b]/10 hover:bg-[#e5b83b] text-[#e5b83b] hover:text-black border border-[#e5b83b]/60 font-mono-tactical font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 transition-all"
