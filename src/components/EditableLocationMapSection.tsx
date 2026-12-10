@@ -65,8 +65,10 @@ export interface EditableLocationMapSectionProps {
   venueLabelEs: string;
   venueLabelEn: string;
   defaultTitle: string;
+  defaultAddress?: string;
   primarySearchQuery: string;
   fallbackSearchQuery?: string;
+  staticMapImageUrl?: string;
   defaultAccessNotesTitleEs: string;
   defaultAccessNotesTitleEn: string;
   defaultAccessNotesEs: string;
@@ -533,8 +535,10 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
   venueLabelEs,
   venueLabelEn,
   defaultTitle,
+  defaultAddress,
   primarySearchQuery,
   fallbackSearchQuery,
+  staticMapImageUrl,
   defaultAccessNotesTitleEs,
   defaultAccessNotesTitleEn,
   defaultAccessNotesEs,
@@ -543,6 +547,7 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
   const { isAuthorizedUser } = useAuth();
   const isEs = language === 'ES';
   const apiKey = getGoogleMapsApiKey();
+  const useStaticImage = Boolean(staticMapImageUrl);
 
   const [savedTarget, setSavedTarget] = useState<SavedMapTarget | null>(() =>
     loadSavedTarget(storageKey)
@@ -585,7 +590,7 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
       lng: baseLng,
       customTitle: savedTarget?.customTitle || resolvedPlace?.displayName || defaultTitle,
       customAddress:
-        savedTarget?.customAddress || resolvedPlace?.formattedAddress || '',
+        savedTarget?.customAddress || resolvedPlace?.formattedAddress || defaultAddress || '',
       accessNotesEs: savedTarget?.accessNotesEs ?? defaultAccessNotesEs,
       accessNotesEn: savedTarget?.accessNotesEn ?? defaultAccessNotesEn,
     });
@@ -680,7 +685,9 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
     typeof savedTarget.lat === 'number' &&
     typeof savedTarget.lng === 'number'
       ? `${savedTarget.lat.toFixed(6)}, ${savedTarget.lng.toFixed(6)}`
-      : primarySearchQuery);
+      : defaultAddress || primarySearchQuery);
+
+  const activeGoogleMapsUri = resolvedPlace?.googleMapsURI || fallbackGoogleMapsUri;
 
   return (
     <section
@@ -698,39 +705,53 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {(['roadmap', 'hybrid', 'terrain'] as MapTypeOption[]).map((type) => (
-            <button
-              key={type}
-              type="button"
-              onClick={() => setMapTypeId(type)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono-tactical font-bold uppercase transition-colors cursor-pointer ${
-                mapTypeId === type
-                  ? 'bg-[#e5b83b] text-black'
-                  : 'bg-[#13191e] text-gray-300 hover:text-white border border-[#26313a]'
-              }`}
-            >
-              {type === 'roadmap'
-                ? isEs
-                  ? 'Mapa'
-                  : 'Map'
-                : type === 'hybrid'
-                ? isEs
-                  ? 'Satélite'
-                  : 'Satellite'
-                : isEs
-                ? 'Relieve'
-                : 'Terrain'}
-            </button>
-          ))}
+          {!useStaticImage && apiKey && (
+            <>
+              {(['roadmap', 'hybrid', 'terrain'] as MapTypeOption[]).map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => setMapTypeId(type)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-mono-tactical font-bold uppercase transition-colors cursor-pointer ${
+                    mapTypeId === type
+                      ? 'bg-[#e5b83b] text-black'
+                      : 'bg-[#13191e] text-gray-300 hover:text-white border border-[#26313a]'
+                  }`}
+                >
+                  {type === 'roadmap'
+                    ? isEs
+                      ? 'Mapa'
+                      : 'Map'
+                    : type === 'hybrid'
+                    ? isEs
+                      ? 'Satélite'
+                      : 'Satellite'
+                    : isEs
+                    ? 'Relieve'
+                    : 'Terrain'}
+                </button>
+              ))}
 
-          <button
-            type="button"
-            onClick={() => setRecenterSignal((s) => s + 1)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono-tactical font-bold uppercase bg-[#13191e] hover:bg-[#1b232a] text-[#e5b83b] border border-[#e5b83b]/40 transition-colors cursor-pointer"
+              <button
+                type="button"
+                onClick={() => setRecenterSignal((s) => s + 1)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono-tactical font-bold uppercase bg-[#13191e] hover:bg-[#1b232a] text-[#e5b83b] border border-[#e5b83b]/40 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{isEs ? 'Centrar' : 'Recenter'}</span>
+              </button>
+            </>
+          )}
+
+          <a
+            href={activeGoogleMapsUri}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono-tactical font-bold uppercase bg-[#13191e] hover:bg-[#e5b83b] text-[#e5b83b] hover:text-black border border-[#e5b83b]/40 transition-colors"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>{isEs ? 'Centrar' : 'Recenter'}</span>
-          </button>
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>{isEs ? 'Abrir Google Maps' : 'Open Google Maps'}</span>
+          </a>
 
           {/* Strictly visible ONLY to luis.delarosacosio@gmail.com */}
           {isAuthorizedUser && !isEditingPosition && (
@@ -759,9 +780,13 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
             <div className="flex items-center gap-2 text-xs text-[#e5b83b] font-bold uppercase tracking-wider">
               <Move className="w-4 h-4" />
               <span>
-                {isEs
-                  ? 'Modo Edición de Posición Activo — Haz clic en el mapa, arrastra el pin dorado o busca un lugar'
-                  : 'Position Edit Mode Active — Click on the map, drag the gold pin, or search a place'}
+                {!useStaticImage && apiKey
+                  ? isEs
+                    ? 'Modo Edición de Posición Activo — Haz clic en el mapa, arrastra el pin dorado o busca un lugar'
+                    : 'Position Edit Mode Active — Click on the map, drag the gold pin, or search a place'
+                  : isEs
+                  ? 'Edita las coordenadas, nombre, dirección o indicaciones del enlace a Google Maps'
+                  : 'Edit coordinates, title, address, or access notes for the Google Maps link'}
               </span>
             </div>
             <span className="inline-flex items-center gap-1 text-[10px] bg-[#1f1908] text-[#e5b83b] border border-[#e5b83b]/40 px-2.5 py-0.5 rounded-full">
@@ -771,28 +796,30 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
           </div>
 
           {/* Search bar via Places API (New) */}
-          <form onSubmit={handleRunSearch} className="flex flex-col sm:flex-row gap-2">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={
-                  isEs
-                    ? 'Buscar lugar o dirección en Google Maps (ej. Club Kukulkan, Bosque Los Colomos...)'
-                    : 'Search place or address on Google Maps...'
-                }
-                className="w-full bg-[#0b0e11] border border-[#2a353c] focus:border-[#e5b83b] focus:outline-none text-gray-100 pl-10 pr-3.5 py-2.5 rounded-xl text-xs"
-              />
-            </div>
-            <button
-              type="submit"
-              className="px-4 py-2.5 rounded-xl bg-[#1b242c] hover:bg-[#e5b83b] text-[#e5b83b] hover:text-black border border-[#e5b83b]/50 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
-            >
-              {isEs ? 'Buscar Lugar' : 'Find Place'}
-            </button>
-          </form>
+          {!useStaticImage && apiKey && (
+            <form onSubmit={handleRunSearch} className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder={
+                    isEs
+                      ? 'Buscar lugar o dirección en Google Maps (ej. Club Kukulkan, Bosque Los Colomos...)'
+                      : 'Search place or address on Google Maps...'
+                  }
+                  className="w-full bg-[#0b0e11] border border-[#2a353c] focus:border-[#e5b83b] focus:outline-none text-gray-100 pl-10 pr-3.5 py-2.5 rounded-xl text-xs"
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-4 py-2.5 rounded-xl bg-[#1b242c] hover:bg-[#e5b83b] text-[#e5b83b] hover:text-black border border-[#e5b83b]/50 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                {isEs ? 'Buscar Lugar' : 'Find Place'}
+              </button>
+            </form>
+          )}
 
           {/* Coordinates + Custom Title / Address / Notes */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -921,9 +948,38 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Interactive Map Container with explicit height */}
-        <div className="lg:col-span-8 h-[400px] sm:h-[460px] w-full rounded-2xl overflow-hidden border border-[#232d34] bg-[#0b0e11] relative">
-          {apiKey ? (
+        {/* Interactive Map or Official Clickable Map Image Container */}
+        <div
+          className={`lg:col-span-8 w-full rounded-2xl overflow-hidden border border-[#232d34] bg-[#0b0e11] relative ${
+            useStaticImage
+              ? 'aspect-[1236/545] lg:aspect-auto lg:h-[440px]'
+              : 'h-[400px] sm:h-[460px]'
+          }`}
+        >
+          {useStaticImage && staticMapImageUrl ? (
+            <a
+              href={activeGoogleMapsUri}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group/mapimg relative block w-full h-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#e5b83b]"
+              title={
+                isEs
+                  ? `Abrir ${savedTarget?.customTitle?.trim() || defaultTitle} en Google Maps (pestaña nueva)`
+                  : `Open ${savedTarget?.customTitle?.trim() || defaultTitle} in Google Maps (new tab)`
+              }
+            >
+              <img
+                src={staticMapImageUrl}
+                alt={savedTarget?.customTitle?.trim() || defaultTitle}
+                className="w-full h-full object-cover object-center transition-transform duration-300 group-hover/mapimg:scale-[1.015]"
+              />
+              <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0b0e11]/90 group-hover/mapimg:bg-[#e5b83b] text-[#e5b83b] group-hover/mapimg:text-black border border-[#e5b83b]/60 font-mono-tactical font-bold text-xs uppercase tracking-wider shadow-lg backdrop-blur-sm transition-colors">
+                <MapPin className="w-3.5 h-3.5" />
+                <span>{isEs ? 'Abrir en Google Maps' : 'Open in Google Maps'}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </div>
+            </a>
+          ) : apiKey ? (
             <APIProvider
               apiKey={apiKey}
               libraries={['places', 'marker']}
@@ -949,7 +1005,12 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
               />
             </APIProvider>
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-4 bg-[radial-gradient(circle_at_center,_rgba(229,184,59,0.08)_0%,_rgba(11,14,17,1)_70%)]">
+            <a
+              href={activeGoogleMapsUri}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-4 bg-[radial-gradient(circle_at_center,_rgba(229,184,59,0.08)_0%,_rgba(11,14,17,1)_70%)] hover:bg-[radial-gradient(circle_at_center,_rgba(229,184,59,0.14)_0%,_rgba(11,14,17,1)_75%)] transition-colors cursor-pointer"
+            >
               <div className="w-12 h-12 rounded-2xl bg-[#1a1508] border border-[#e5b83b]/40 flex items-center justify-center text-[#e5b83b]">
                 <MapPin className="w-6 h-6" />
               </div>
@@ -961,34 +1022,14 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
                   {fallbackAddressText}
                 </p>
               </div>
-              <a
-                href={fallbackGoogleMapsUri}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#e5b83b] hover:bg-[#f3c64c] text-black font-mono-tactical font-bold text-xs uppercase tracking-wider transition-all shadow-[0_0_16px_rgba(229,184,59,0.28)]"
-              >
+              <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#e5b83b] text-black font-mono-tactical font-bold text-xs uppercase tracking-wider shadow-[0_0_16px_rgba(229,184,59,0.28)]">
                 <span>{isEs ? 'Abrir Ubicación en Google Maps' : 'Open Location in Google Maps'}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-              <div className="pt-2 border-t border-[#1e272e] max-w-md space-y-1">
-                <p className="text-[11px] font-semibold text-amber-300 flex items-center justify-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span>
-                    {isEs
-                      ? 'Mapa interactivo pendiente de clave VITE_GOOGLE_MAPS_API_KEY'
-                      : 'Interactive map requires VITE_GOOGLE_MAPS_API_KEY'}
-                  </span>
-                </p>
-                <p className="text-[11px] text-gray-400 leading-relaxed">
-                  {isEs
-                    ? 'En Vercel: Project Settings → Environment Variables → agrega VITE_GOOGLE_MAPS_API_KEY con tu clave de Google Maps y haz Redeploy.'
-                    : 'On Vercel: Project Settings → Environment Variables → add VITE_GOOGLE_MAPS_API_KEY with your Google Maps key and Redeploy.'}
-                </p>
-              </div>
-            </div>
+              </span>
+            </a>
           )}
 
-          {mapError && (
+          {mapError && !useStaticImage && (
             <div className="absolute bottom-3 left-3 right-3 bg-[#1a1307]/95 border border-[#e5b83b]/50 text-amber-200 px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 z-20">
               <AlertTriangle className="w-4 h-4 text-[#e5b83b] flex-shrink-0" />
               <span>{mapError}</span>
@@ -1000,13 +1041,18 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
         <div className="lg:col-span-4 rounded-2xl bg-[#0b0e11] border border-[#232d34] p-6 flex flex-col justify-between space-y-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 text-[#e5b83b]">
+              <a
+                href={activeGoogleMapsUri}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 text-[#e5b83b] hover:underline"
+              >
                 <Compass className="w-5 h-5" />
                 <span className="text-xs font-mono-tactical uppercase tracking-widest font-bold">
                   {isEs ? venueLabelEs : venueLabelEn}
                 </span>
-              </div>
-              {isAuthorizedUser && !isEditingPosition && apiKey && (
+              </a>
+              {isAuthorizedUser && !isEditingPosition && (useStaticImage || apiKey) && (
                 <button
                   type="button"
                   onClick={openPositionEditor}
@@ -1018,13 +1064,20 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
               )}
             </div>
 
-            <div className="space-y-2">
-              <h3 className="font-display-tactical text-xl font-bold text-white">
-                {resolvedPlace?.displayName || savedTarget?.customTitle?.trim() || defaultTitle}
+            <a
+              href={activeGoogleMapsUri}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block space-y-2 group/venue cursor-pointer rounded-xl p-2 -mx-2 hover:bg-[#13191f] transition-colors"
+              title={isEs ? 'Clic para abrir en Google Maps' : 'Click to open in Google Maps'}
+            >
+              <h3 className="font-display-tactical text-xl font-bold text-white group-hover/venue:text-[#e5b83b] transition-colors flex items-center gap-2">
+                <span>{resolvedPlace?.displayName || savedTarget?.customTitle?.trim() || defaultTitle}</span>
+                <ExternalLink className="w-4 h-4 text-[#e5b83b] flex-shrink-0 opacity-80 group-hover/venue:opacity-100" />
               </h3>
               <p className="text-sm text-gray-300 leading-relaxed">
                 {resolvedPlace?.formattedAddress ||
-                  (apiKey
+                  (!useStaticImage && apiKey
                     ? isEs
                       ? 'Consultando dirección oficial en Google Maps...'
                       : 'Loading verified address from Google Maps...'
@@ -1043,7 +1096,7 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
                   </span>
                 </p>
               )}
-            </div>
+            </a>
 
             <div className="pt-3 border-t border-[#1c242b] space-y-2 text-sm text-gray-300">
               <p className="text-xs font-mono-tactical uppercase tracking-wider text-gray-400">
@@ -1053,17 +1106,15 @@ export const EditableLocationMapSection: React.FC<EditableLocationMapSectionProp
             </div>
           </div>
 
-          {(resolvedPlace?.googleMapsURI || !apiKey) && (
-            <a
-              href={resolvedPlace?.googleMapsURI || fallbackGoogleMapsUri}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full py-3 px-4 rounded-xl bg-[#e5b83b]/10 hover:bg-[#e5b83b] text-[#e5b83b] hover:text-black border border-[#e5b83b]/60 font-mono-tactical font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 transition-all"
-            >
-              <span>{isEs ? 'Abrir en Google Maps' : 'Open in Google Maps'}</span>
-              <ExternalLink className="w-4 h-4" />
-            </a>
-          )}
+          <a
+            href={activeGoogleMapsUri}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full py-3 px-4 rounded-xl bg-[#e5b83b]/10 hover:bg-[#e5b83b] text-[#e5b83b] hover:text-black border border-[#e5b83b]/60 font-mono-tactical font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 transition-all"
+          >
+            <span>{isEs ? 'Abrir en Google Maps' : 'Open in Google Maps'}</span>
+            <ExternalLink className="w-4 h-4" />
+          </a>
         </div>
       </div>
     </section>

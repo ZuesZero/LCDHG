@@ -62,6 +62,7 @@ import {
 } from './BosqueEditorModals';
 
 import { EditableLocationMapSection } from './EditableLocationMapSection';
+import bosqueColomosMapImg from '../assets/images/bosque_colomos_map_location.png';
 
 interface BosqueColomosPageProps {
   language: Language;
@@ -730,8 +731,10 @@ export const BosqueColomosPage: React.FC<BosqueColomosPageProps> = ({
         headingEn="How to Reach Bosque Los Colomos"
         venueLabelEs="Punto de Reunión"
         venueLabelEn="Meeting Point"
-        defaultTitle="Bosque Los Colomos"
-        primarySearchQuery="Bosque Los Colomos, Guadalajara, Jalisco, Mexico"
+        defaultTitle="Bosque Los Colomos II Patria"
+        defaultAddress="Av. Patria 161, Colinas de San Javier, 44660 Guadalajara, Jal."
+        primarySearchQuery="Bosque Los Colomos II Patria, Av. Patria 161, Colinas de San Javier, 44660 Guadalajara, Jal."
+        staticMapImageUrl={bosqueColomosMapImg}
         defaultAccessNotesTitleEs="Indicaciones de Acceso"
         defaultAccessNotesTitleEn="Access Notes"
         defaultAccessNotesEs="Zona de barras de calistenia y circuito principal. Llega 10 minutos antes del inicio de sesión con agua y ropa deportiva."
